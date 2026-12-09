@@ -20,7 +20,7 @@ Built end to end as a portfolio project for a simulated B2B research-technology 
 | **What LeadFlow does** | Checks and cleans each enquiry, scores fit and interest, sets a priority (P1–P3), assigns an owner by country rotation, starts an 8-working-hour response promise, alerts on misses and absences, writes the outcome back to the CRM, and reports it. |
 | **Why it can be trusted** | Every decision is rule-based, versioned and stored with its reasons. Results are checked against a hand-reviewed answer key at every layer: engine, database, reporting model and dashboard. |
 | **What it shows (test data)** | 92.1% of leads answered within 8 working hours, but only 67.7% within their urgency target, and the most urgent (P1) leads miss their 1-hour target most often. That is the gap a Sales Manager can act on. |
-| **Built with** | Python, PostgreSQL, dbt, Power BI (DAX, row-level security), pytest; HubSpot-ready CRM write-back |
+| **Built with** | Python, PostgreSQL, dbt, Power BI (DAX, row-level security), pytest; HubSpot API client for CRM write-back (tested against a local fake HubSpot; live run pending) |
 
 ## The business problem
 
@@ -48,7 +48,8 @@ response healthy, at a glance).
    plus a stricter priority target (1 / 4 / 8 hours). Breaches, late-logged calls, absences
    and reassignments are handled and audited.
 5. **Write back to the CRM**: owner, priority, deadlines and status on the contact; only
-   changes are sent; retries and failures are handled safely (simulated in this version).
+   changes are sent; retries and failures are handled safely. The full dataset runs with a simulated CRM; the
+   HubSpot client (`leadflow/hubspot.py`) is built and tested, and a live run is one command away.
 6. **Report**: a dbt reporting layer defines 24 KPIs once; a six-page Power BI dashboard shows
    them, with row-level security so salespeople see only their own leads.
 
@@ -58,7 +59,7 @@ response healthy, at a glance).
 flowchart LR
     SRC["Inbound enquiries<br/>forms · events · partners · CRM"] --> V["Validate · clean<br/>dedupe"] --> P["Score ·<br/>prioritise"] --> R["Route ·<br/>start SLA"] --> S["Track SLA ·<br/>alerts"]
     S --> DB[("PostgreSQL<br/>decisions + audit trail")]
-    S --> CRM["CRM write-back<br/>HubSpot-ready"]
+    S --> CRM["CRM write-back<br/>HubSpot client built"]
     DB --> DBT["dbt reporting layer<br/>24 KPIs"] --> PBI["Power BI<br/>6 pages · RLS"]
 ```
 
@@ -123,8 +124,9 @@ KPI definitions: [kpi_definitions.md](docs/kpi_definitions.md). Dashboard guide:
 - **Not included, on purpose:** conversion, pipeline and revenue (LeadFlow's data stops at the
   first follow-up, and the data is invented), lead-score accuracy (needs real outcomes),
   salesperson league tables.
-- **Next:** live HubSpot write-back (LF-010 Phase B), public and regional holiday calendars per
-  salesperson (LF-014).
+- **Next:** run the live HubSpot sync against the developer test account (LF-010 Phase B: the
+  client, setup tools and 21 tests against a local fake HubSpot are done; `tools/hubspot_sync.py`
+  writes the evidence report), then public and regional holiday calendars per salesperson (LF-014).
 
 ## Repository guide
 
@@ -151,7 +153,7 @@ docs/                       Design, rules, engine notes, KPIs, dashboard guide, 
 | [crm_field_mapping.md](docs/crm_field_mapping.md) | What LeadFlow writes on each CRM contact |
 | [reporting_model.md](docs/reporting_model.md), [kpi_definitions.md](docs/kpi_definitions.md) | dbt reporting layer and the 24 KPIs |
 | [dashboard_guide.md](docs/dashboard_guide.md) | Power BI set-up, pages, security |
-| [pitch.md](docs/pitch.md), [interview_prep.md](docs/interview_prep.md) | The 3-minute pitch; interview questions and answers |
+| [pitch.md](docs/pitch.md), [pitch_director.md](docs/pitch_director.md), [interview_prep.md](docs/interview_prep.md) | The 3-minute pitch, the director version, interview questions and answers |
 
 ## Run it locally
 

@@ -12,7 +12,7 @@ flowchart LR
     ACT["Follow-up activities<br/>calls · emails"] --> ENG
     ABS["Absences and reassignments<br/>Sales Manager"] --> ENG
     ENG --> DB[("PostgreSQL · schema public<br/>decisions + audit trail")]
-    ENG --> CRM["CRM write-back<br/>simulated, HubSpot-ready"]
+    ENG --> CRM["CRM write-back<br/>simulated run · HubSpot client built"]
     DB --> DBT["dbt · schemas reporting_*<br/>staging → star schema → KPI summary"]
     DBT --> PBI["Power BI · LeadFlow.pbip<br/>read-only login, row-level security"]
 ```
@@ -67,6 +67,6 @@ flowchart LR
 The MVP runs on one PostgreSQL database with 100 synthetic events. For production volumes:
 events would arrive through a queue or CRM webhooks instead of a batch file; the reporting
 layer would move to a warehouse (Snowflake or BigQuery) with incremental dbt models; the CRM
-write-back would use the HubSpot API with its documented rate limits (LF-010 Phase B); and
+write-back would run through the HubSpot client already built for LF-010 Phase B, within its documented rate limits; and
 Power BI would refresh on a schedule through a gateway. The rules, the audit trail and the
 quality gates stay the same.

@@ -28,7 +28,7 @@ each slide's speaker notes hold its part of this script.
 
 **(2:00) The dashboard.** This is what the Sales Manager sees each morning: whether the data balanced, the five numbers that matter, and the leads to call now. Salespeople see only their own.
 
-**(2:15) What I'd do next.** In a real team, I'd connect the live CRM, which is already HubSpot-ready; send P1 leads to whoever is free, with an alert at thirty minutes; and measure again with the same tests. That's what I'd bring to your team: revenue processes you can measure, and numbers people trust. Thank you. (Ends about 2:40.)
+**(2:15) What I'd do next.** In a real team, I'd switch on the live CRM connection, which is already built for HubSpot; send P1 leads to whoever is free, with an alert at thirty minutes; and measure again with the same tests. That's what I'd bring to your team: revenue processes you can measure, and numbers people trust. Thank you. (Ends about 2:40.)
 
 ## Facts behind the numbers
 
@@ -49,7 +49,9 @@ If asked, say so plainly.
   tests and a dashboard you can trust. Plugged into a real CRM, the same checks run on real data.
 - **"Why not machine learning for the priority?"** No outcome data to train on, and managers
   need to explain every decision. Rules first; a model only once there is history to prove it beats them.
-- **"How long did it take?"** Approx. 2 weeks. Built card by
-  card, each card merged as a pull request with its evidence.
+- **"How long did it take?"** About three weeks, mid-October to 6 November, built card by
+  card, each merged as a pull request with its evidence. I used an AI coding assistant to write
+  most of the code; I set the rules, wrote and reviewed the answer keys, and made every design
+  decision. See "How I built it" in [interview_prep.md](interview_prep.md).
 - **"What would you measure next?"** Lead-to-meeting conversion by priority, once the CRM
   connection gives real outcomes.

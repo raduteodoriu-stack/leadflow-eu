@@ -2,6 +2,11 @@
 __pycache__/
 *.pyc
 .venv/
+
+# Secrets (LF-010 Phase B): the HubSpot service key lives only in .env on this machine
+.env
+.env.*
+!.env.example
 .pytest_cache/
 
 # Local copies of the handoff notes (the project copy is the source)
@@ -21,3 +26,6 @@ reporting/dbt_packages/
 # Power BI project (LF-012): local settings and the data cache stay on this machine
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
+
+# Files from other projects saved by the assistant: never part of this repo
+Claude outputs/
