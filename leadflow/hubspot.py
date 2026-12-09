@@ -86,6 +86,30 @@ def to_leadflow_datetime(value):
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+SYNTHETIC_DOMAIN = ".example"
+HUBSPOT_SUFFIX = ".com"
+
+
+def hubspot_email(email):
+    """The address HubSpot stores for a LeadFlow test address.
+
+    LF-005 uses the reserved `.example` top-level domain so no address can belong to a real
+    person, but HubSpot rejects it (INVALID_EMAIL). Such addresses are sent as a subdomain of
+    example.com, also reserved and unable to receive mail:
+    chloe.girard@donnees-delta.example -> chloe.girard@donnees-delta.example.com.
+    Real addresses are unchanged.
+    """
+    email = str(email)
+    return email + HUBSPOT_SUFFIX if email.lower().endswith(SYNTHETIC_DOMAIN) else email
+
+
+def leadflow_email(email):
+    """The reverse of hubspot_email: the address as LeadFlow stores it."""
+    email = str(email or "").lower()
+    suffix = SYNTHETIC_DOMAIN + HUBSPOT_SUFFIX
+    return email[:-len(HUBSPOT_SUFFIX)] if email.endswith(suffix) else email
+
+
 class HubSpotTransport:
     """Talks to HubSpot for the CRM writer. One instance per run."""
 
@@ -149,6 +173,7 @@ class HubSpotTransport:
             target, id_property = self.emails_for_record_ids[target], "email"
         if id_property == "email":
             query["idProperty"] = "email"
+            target = hubspot_email(target)
         path = f"/crm/objects/{API_VERSION}/contacts/{urllib.parse.quote(str(target), safe='@')}"
         return path + ("?" + urllib.parse.urlencode(query) if query else "")
 

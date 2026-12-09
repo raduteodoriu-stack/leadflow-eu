@@ -91,6 +91,7 @@ the retry rules and the reconciliation are unchanged: only the two calls go to H
 | API | Date-versioned API `2026-09` on `https://api.hubapi.com` |
 | Update | `PATCH /crm/objects/2026-09/contacts/{email}?idProperty=email` with only the changed properties |
 | Read back | `GET /crm/objects/2026-09/contacts/{email}?idProperty=email&properties=…` |
+| Test addresses | HubSpot rejects the reserved `.example` domain (`INVALID_EMAIL`), so `chloe.girard@donnees-delta.example` is sent as `chloe.girard@donnees-delta.example.com`: a subdomain of example.com, also reserved and unable to receive mail. `hubspot_email` / `leadflow_email` convert both ways; real addresses are unchanged |
 | Contacts already in the CRM | 20 LF-005 leads carry a synthetic CRM record id (`CRM-C-3001`…). HubSpot assigns its own record ids, so the test account cannot hold these: the contacts are created by email and the transport addresses them by email (`use_emails_for`). In production `crm_contact_id` holds the real HubSpot record id and no translation is needed |
 | Set-up | `POST /crm/properties/2026-09/contacts/groups`, `POST /crm/properties/2026-09/contacts`, `GET /crm/owners/2026-09` |
 | Seeding and proof | `POST /crm/objects/2026-09/contacts/batch/upsert` and `/batch/read` (100 per call) |
@@ -115,8 +116,8 @@ python tools/hubspot_setup.py properties     # "LeadFlow" group + 7 leadflow_* p
 python tools/hubspot_sync.py --dsn "dbname=leadflow_eu_test user=postgres"
 ```
 
-`hubspot_sync.py` creates or resets the 76 synthetic contacts (only `.example`
-addresses are ever sent; every `leadflow_*` value cleared so each run starts clean),
+`hubspot_sync.py` creates or resets the 76 synthetic contacts (only synthetic `.example`
+addresses are ever sent, as `…@company.example.com`; every `leadflow_*` value cleared so each run starts clean),
 processes LF-005 with live write-back, retries anything still waiting, runs the 28
 reconciliation checks, then reads every contact back from HubSpot and compares it with
 `crm_desired_contact_state`. The report goes to `docs/evidence/hubspot_sync_<date>_<time>.md`.
@@ -129,7 +130,7 @@ test account, list their emails in `.local/hubspot_owner_emails.json`
 Times in `crm_write_log` follow the batch's simulated clock (October–November 2026), so
 retry waits are measured on that clock; the real request times are in HubSpot.
 
-### Tests (`tests/test_lf010_hubspot.py`, 21)
+### Tests (`tests/test_lf010_hubspot.py`, 23)
 
 A local fake HubSpot (an HTTP server on 127.0.0.1) answers like the contacts API, so the
 real HTTP code is tested without network or key.
@@ -138,6 +139,7 @@ real HTTP code is tested without network or key.
 |---|---|
 | Update request | One `PATCH` by email, Bearer key, only the given values, clearing as an empty value |
 | Record id | A contact with a record id is addressed without `idProperty` |
+| Test addresses | `.example` sent as `.example.com` and converted back; the fake refuses `.example` like HubSpot |
 | Synthetic record id | A synthetic id (`CRM-C-3001`) mapped with `use_emails_for` is updated and read back by email |
 | Error answers | 429, 400, 500 reach the writer unchanged; only safe response fields kept |
 | Missing contact | 404 is a refusal (RevOps), not a retry |
