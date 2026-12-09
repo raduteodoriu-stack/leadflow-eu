@@ -130,6 +130,11 @@ KPI definitions: [kpi_definitions.md](docs/kpi_definitions.md). Dashboard guide:
 - **Not included, on purpose:** conversion, pipeline and revenue (LeadFlow's data stops at the
   first follow-up, and the data is invented), lead-score accuracy (needs real outcomes),
   salesperson league tables.
+- **Lead enrichment, kept manual on purpose:** LeadFlow uses only what the enquiry and the CRM
+  already hold. An unclear country sends the lead to a person in the review queue; missing company
+  details leave the fit score "unknown". Nothing is guessed. An automated step (company size or country from public
+  sources) would come next only as a suggestion with a confidence score that a person approves,
+  never overwriting CRM data silently, and with a lawful basis for the personal data under GDPR.
 - **Next:** public and regional holiday calendars per salesperson (LF-014); mapping the six
   salespeople to HubSpot users so the standard owner field is set too.
 
