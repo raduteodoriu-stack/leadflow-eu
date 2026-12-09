@@ -145,15 +145,20 @@ def load_store(conn, rules, settings=None):
 
 
 
-def load_absences(conn, settings):
+def load_absences(conn, rules, settings):
     """Add to settings["unavailability"] every absence in the database it does not list yet.
 
     Absences recorded at run time (LF-009) live only in the database. After a restart the
     decision engine and the SLA tracker need them, so routing keeps skipping that
     salesperson and alerts are not raised twice. Returns `settings`.
+
+    Times are written in the business time zone (rules.timezone), as load_store does:
+    PostgreSQL returns them in the server's time zone, and an alert's key and details hold
+    the absence start, so the same moment must read the same on any server.
     """
     from datetime import datetime
 
+    tz = rules.timezone
     listed = settings.setdefault("unavailability", [])
     known = {(a["rep"], datetime.fromisoformat(str(a["from"]))) for a in listed}
     for rep, starts, until, recorded, reason in conn.execute(
@@ -161,6 +166,7 @@ def load_absences(conn, settings):
                FROM owner_eligibility_history e JOIN owners o ON o.owner_id = e.owner_id
                WHERE NOT e.is_eligible ORDER BY e.effective_from, o.staff_code""").fetchall():
         if (rep, starts) not in known:
-            listed.append({"rep": rep, "from": starts.isoformat(), "until": until.isoformat() if until else None,
-                           "recorded_at": recorded.isoformat(), "reason": reason})
+            listed.append({"rep": rep, "from": starts.astimezone(tz).isoformat(),
+                           "until": until.astimezone(tz).isoformat() if until else None,
+                           "recorded_at": recorded.astimezone(tz).isoformat(), "reason": reason})
     return settings

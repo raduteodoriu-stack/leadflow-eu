@@ -117,8 +117,8 @@ def seed_scenario(conn, scenario):
 
 def run_steps(conn, scenario, restart_every_step=False):
     def fresh():
-        settings = load_absences(conn, {"representatives": REPS,
-                                        "unavailability": list(scenario["prior_state"].get("unavailability", []))})
+        settings = load_absences(conn, RULES, {"representatives": REPS,
+                                               "unavailability": list(scenario["prior_state"].get("unavailability", []))})
         return SlaTracker(load_store(conn, RULES, settings), RULES, settings)
 
     tracker = fresh()
@@ -195,6 +195,23 @@ def test_sla_scenario_in_database(db, path):
     seed_scenario(db, scenario)
     run_steps(db, scenario, restart_every_step=True)
     assert snapshot(db) == rows, "restarting before every step changed what was saved"
+
+
+def test_restart_on_a_utc_server_gives_the_same_alert(db):
+    """PostgreSQL returns times in the server's time zone (UTC on most servers, Madrid on the
+    development Mac). An absence reloaded after a restart must give the same alert key and
+    details either way (T-17: owner away while a lead is pending)."""
+    scenario = json.loads(next(p for p in SLA_SCENARIOS if p.stem == "T-17").read_text(encoding="utf-8"))
+    db.execute("SET TIME ZONE 'UTC'")
+    try:
+        seed_scenario(db, scenario)
+        run_steps(db, scenario)
+        rows = snapshot(db)
+        seed_scenario(db, scenario)
+        run_steps(db, scenario, restart_every_step=True)
+        assert snapshot(db) == rows, "a restart on a UTC server changed the saved alert"
+    finally:
+        db.execute("RESET TIME ZONE")
 
 
 def test_open_alert_survives_a_restart_before_reassignment(db):

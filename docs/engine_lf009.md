@@ -50,7 +50,7 @@ Review cases from LF-009 sit in the `sla_review` queue (`case_details.queue`) wi
 |---|---|
 | `tests/fixtures/scenarios/T-01` to `T-20` | 20 SLA timelines, all reviewed on 2026-10-28 (T-20 added while building, see below) |
 | `tests/test_lf009_sla.py` (27) | All 24 SLA scenarios (T-01 to T-20, B-12, B-13, B-16, B-17) in memory; every assigned LF-005 lead's SLA and target outcome at the cut-off (met 58, breached 5, pending 4; target met 44, missed 21, pending 2); no alerts or flags in LF-005 |
-| `tests/test_lf009_postgres.py` (28) | LF-005 outcomes saved at the cut-off and reconciliation balanced (25 checks; 28 since LF-010); all 24 scenarios replayed through the database, with the saved statuses, history, alerts and owners matching the answers; the same scenarios with a full restart before every step leave identical rows; an alert raised before a restart is resolved after it; a failed save leaves nothing and memory unchanged |
+| `tests/test_lf009_postgres.py` (29) | LF-005 outcomes saved at the cut-off and reconciliation balanced (25 checks; 28 since LF-010); all 24 scenarios replayed through the database, with the saved statuses, history, alerts and owners matching the answers; the same scenarios with a full restart before every step leave identical rows; an alert raised before a restart is resolved after it; a restart on a UTC database session gives the same alert (added 2026-12-09); a failed save leaves nothing and memory unchanged |
 | `SQL/tests/017_test_response_target_status_constraints.sql` (7 checks) | The target outcome must match the evidence |
 
 Sensitivity (each change made on purpose, then undone): treating the deadline minute as
@@ -59,6 +59,15 @@ alerts on reassignment, suggesting the absent salesperson, alerting only when an
 recorded, checking ownership at logging time instead of at the call, never marking a target
 missed, not saving history, not resolving alert cases in the database, and leaving SLA
 status, raised alerts or absences out of the reload: each makes at least one test fail.
+
+### Found while setting up CI (2026-12-09)
+
+Running the tests on a UTC server, as GitHub Actions does, found that `reload.load_absences` returned
+absence times in the database server's time zone. On the development Mac (Madrid) nothing
+changed, but on a UTC server an alert raised again after a restart got a different key and
+details. Reloaded absences are now written in the business time zone, as `load_store`
+already did, and a new test forces the database session to UTC so this is caught on any
+machine.
 
 ### Scenario added while building
 
