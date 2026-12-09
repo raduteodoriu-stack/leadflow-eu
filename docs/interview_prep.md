@@ -115,6 +115,48 @@ The same pattern as LeadFlow: an answer key of reviewed cases, a test that fails
 model disagrees beyond a set rate, a human review queue for low-confidence outputs, and
 every suggestion stored with its inputs so a mistake can be traced.
 
+## How I built it (be ready for this one)
+
+A project this size in about three weeks invites the question **"Did you use AI?"** Answer
+yes, straight away, and make it a strength. Hiring managers in 2026 are not asking whether
+you used AI; they are checking whether you were in control of it.
+
+**The 30-second answer.**
+"Yes. I used an AI coding assistant to write most of the code, the way a RevOps lead would
+use an engineer. My part was the part that decides whether the system is right: I wrote the
+business rules, I wrote and reviewed the expected outcome of every test case before any code
+existed, and I made every design call, like one promise plus a separate urgency target, or
+sending unclear leads to a person instead of guessing. Nothing merged until it matched my
+answer key."
+
+**Who did what.**
+
+| Me | The AI assistant |
+|---|---|
+| Problem, scope and what is out of scope (LF-001) | Drafted card text for me to edit |
+| Business rules: routing, priority, SLA, absences, late logging (LF-002, LF-009 decisions) | Proposed options and edge cases; I chose |
+| Reviewed all 69 scenarios and the 100-event answer key, line by line | Drafted scenarios from my rules |
+| Chose the KPIs (24 of 33) and the test "would anyone act differently?" | Wrote the dbt models and DAX |
+| Ran every test, reconciliation and dashboard check on my own machine; merged each card | Wrote code, tests and docs |
+| Decided what not to build: ML scoring, league tables, revenue numbers | |
+
+**How I kept it honest.**
+- Answer key first: the AI's code had to match outcomes I had already signed off.
+- Deliberate breaks: I changed a rule or a definition on purpose and checked that the tests failed.
+- Every card is a pull request with its evidence (test logs, reconciliation reports) in `docs/evidence/`.
+
+**Know these without notes** (an interviewer will probe one to see if you really own it):
+- Why one 8-hour promise *and* a priority target, not one SLA per priority.
+- Why a breach is never erased by a late follow-up, and how a late-logged call counts.
+- Why "owner unavailable" suggests a colleague instead of reassigning automatically.
+- Why the SLA rate excludes leads still inside their window (the denominator).
+- Why ingestion is keyed on `(source_system, source_event_id)` and what a timeout does.
+- Why rules and not machine learning.
+
+**What to avoid.** Don't say "I built it all myself", and don't apologise for the AI either.
+If asked about a line of code you can't explain, say what it is for and how you tested it:
+that is the skill that matters in a RevOps lead.
+
 ## Stakeholder pushback (practise these out loud)
 
 | Pushback | Answer |
@@ -123,7 +165,7 @@ every suggestion stored with its inputs so a mistake can be traced.
 | **Sales Manager:** "Eight working hours is too strict for Fridays." | Working time already pauses at 18:00 Friday and resumes Monday 09:00, so a Friday 17:55 lead is 5 minutes old on Monday. If the promise itself should change, it is one versioned rule, and history keeps the old version. |
 | **CMO:** "Where's conversion by source?" | LeadFlow stops at the first follow-up, so conversion needs deal data from the CRM. Leads by source is already there. Connecting deals is the next step, and I didn't want to show a number the data can't support. |
 | **Salesperson:** "Why do I only see my own leads?" | Row-level security: each person sees their own leads and follow-ups; team totals are on the manager's view. It protects you as much as the customer. |
-| **CFO:** "Why not just use HubSpot's built-in reports?" | They show what the CRM holds. LeadFlow adds what it doesn't: working-time SLAs, the reason behind every priority and route, a review queue, and a proof that every number reconciles. And it is built to write the results back into HubSpot (simulated in this version). |
+| **CFO:** "Why not just use HubSpot's built-in reports?" | They show what the CRM holds. LeadFlow adds what it doesn't: working-time SLAs, the reason behind every priority and route, a review queue, and a proof that every number reconciles. And it writes the results back into HubSpot: the client is built and tested against a fake HubSpot, and the live run is one command. |
 
 ## Numbers to know by heart
 
@@ -134,4 +176,4 @@ every suggestion stored with its inputs so a mistake can be traced.
 | Headline results | SLA 92.1% (58/63), target 67.7% (44/65), 9 waiting, auto-assignment 88.2% (67/76), 1 at risk |
 | Finding | P1: 6 of 12 within the hour; median first follow-up 2 h 6 min |
 | Proof | 69 scenarios, 268 tests, 28 reconciliation checks, 74 KPI values, 145 dbt checks, 32 dashboard measures |
-| Stack | Python, PostgreSQL, dbt, Power BI (DAX, TMDL, RLS), pytest; HubSpot-ready write-back |
+| Stack | Python, PostgreSQL, dbt, Power BI (DAX, TMDL, RLS), pytest; HubSpot API client (tested, live run pending) |
