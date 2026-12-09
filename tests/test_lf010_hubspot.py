@@ -25,6 +25,7 @@ from leadflow.hubspot import (API_VERSION, HubSpotError, HubSpotTransport, key_f
 
 KEY = "test-service-key-not-real"
 CONTACT = "chloe.girard@donnees-delta.example"
+IN_HUBSPOT = "chloe.girard@donnees-delta.example.com"  # HubSpot rejects the .example domain
 CONTACTS = f"/crm/objects/{API_VERSION}/contacts"
 
 
@@ -107,6 +108,11 @@ class FakeHubSpot:
                 if url is None:
                     return
                 if url.path == f"{CONTACTS}/batch/upsert":
+                    invalid = [i["id"] for i in body["inputs"] if i["id"].lower().endswith(".example")]
+                    if invalid:  # like HubSpot: .example is not a valid domain, the whole batch is refused
+                        return self._answer(400, {"status": "error", "message": "Property values were not valid",
+                                                  "errors": [{"error": "INVALID_EMAIL",
+                                                              "message": f"Email address {e} is invalid"} for e in invalid]})
                     for item in body["inputs"]:
                         props = fake.contacts.setdefault(item["id"], {})
                         props.update({k: v for k, v in item["properties"].items()})
@@ -157,12 +163,12 @@ def transport(fake, **kwargs):
 # ---------------------------------------------------------------------------
 
 def test_update_is_one_patch_by_email_with_only_the_given_values(fake):
-    fake.contacts[CONTACT] = {}
+    fake.contacts[IN_HUBSPOT] = {}
     result = transport(fake).send(CONTACT, "email", {"leadflow_priority": "P1", "leadflow_review_reason": ""})
     assert (result.status, result.timeout) == (200, False)
     [request] = fake.requests
     assert request["method"] == "PATCH"
-    assert request["path"] == f"{CONTACTS}/{CONTACT}"
+    assert request["path"] == f"{CONTACTS}/{IN_HUBSPOT}"
     assert request["query"] == {"idProperty": "email"}
     assert request["auth"] == f"Bearer {KEY}"
     assert request["body"] == {"properties": {"leadflow_priority": "P1", "leadflow_review_reason": ""}}
@@ -174,19 +180,34 @@ def test_contact_known_by_record_id_is_addressed_without_id_property(fake):
     assert fake.requests[0]["path"] == f"{CONTACTS}/901" and fake.requests[0]["query"] == {}
 
 
+def test_synthetic_address_is_sent_under_example_com():
+    """HubSpot rejects `.example` (INVALID_EMAIL); example.com is also reserved and cannot receive mail."""
+    from leadflow.hubspot import hubspot_email, leadflow_email
+    assert hubspot_email(CONTACT) == IN_HUBSPOT
+    assert leadflow_email(IN_HUBSPOT.upper()) == CONTACT
+    assert hubspot_email("real.person@company.es") == "real.person@company.es"
+    assert leadflow_email("real.person@company.es") == "real.person@company.es"
+
+
+def test_fake_refuses_example_domain_like_hubspot(fake):
+    status, body = transport(fake).call("POST", f"{CONTACTS}/batch/upsert",
+                                        body={"inputs": [{"idProperty": "email", "id": CONTACT, "properties": {}}]})
+    assert status == 400 and body["errors"][0]["error"] == "INVALID_EMAIL"
+
+
 def test_synthetic_record_id_is_addressed_by_email_on_a_test_account(fake):
     """LF-005's CRM-C-3001 ids do not exist in HubSpot: such contacts are created by email."""
-    fake.contacts[CONTACT] = {}
+    fake.contacts[IN_HUBSPOT] = {}
     hubspot = transport(fake)
     hubspot.use_emails_for({"CRM-C-3001": CONTACT})
     assert hubspot.send("CRM-C-3001", "hs_object_id", {"leadflow_priority": "P2"}).status == 200
     assert hubspot.read("CRM-C-3001", "hs_object_id", ["leadflow_priority"]) == {"leadflow_priority": "P2"}
-    assert {(r["path"], r["query"].get("idProperty")) for r in fake.requests} == {(f"{CONTACTS}/{CONTACT}", "email")}
+    assert {(r["path"], r["query"].get("idProperty")) for r in fake.requests} == {(f"{CONTACTS}/{IN_HUBSPOT}", "email")}
 
 
 @pytest.mark.parametrize("answer", [429, 400, 500])
 def test_error_answers_are_passed_to_the_writer_unchanged(fake, answer):
-    fake.contacts[CONTACT] = {}
+    fake.contacts[IN_HUBSPOT] = {}
     fake.script = [answer]
     result = transport(fake).send(CONTACT, "email", {"leadflow_priority": "P1"})
     assert (result.status, result.timeout) == (answer, False)
@@ -203,7 +224,7 @@ def test_missing_contact_is_a_refusal_not_a_retry(fake):
 
 
 def test_no_answer_in_time_is_unknown(fake):
-    fake.contacts[CONTACT] = {}
+    fake.contacts[IN_HUBSPOT] = {}
     fake.script = ["slow"]
     result = transport(fake, timeout=0.2).send(CONTACT, "email", {"leadflow_priority": "P1"})
     assert result.timeout and result.status is None
@@ -218,7 +239,7 @@ def test_network_down_is_unknown():
 
 
 def test_read_returns_values_in_leadflow_format(fake):
-    fake.contacts[CONTACT] = {"leadflow_sla_deadline": "2026-11-10T12:00:00Z", "leadflow_priority": "P1"}
+    fake.contacts[IN_HUBSPOT] = {"leadflow_sla_deadline": "2026-11-10T12:00:00Z", "leadflow_priority": "P1"}
     shown = transport(fake).read(CONTACT, "email",
                                  ["leadflow_sla_deadline", "leadflow_priority", "leadflow_review_reason"])
     # HubSpot answered with milliseconds and null; LeadFlow compares its own format
@@ -242,7 +263,7 @@ def test_hubspot_date_times_in_any_format_compare_equal():
 
 
 def test_requests_are_spaced_to_stay_under_the_burst_limit(fake):
-    fake.contacts[CONTACT] = {}
+    fake.contacts[IN_HUBSPOT] = {}
     hubspot = transport(fake, min_interval=0.05)
     start = time.monotonic()
     for _ in range(5):

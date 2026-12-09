@@ -10,7 +10,8 @@ What it does, in order:
 1. Checks the key belongs to a developer test account or a sandbox; stops otherwise.
 2. Works out the 76 leads (a pass without CRM writes) and creates or resets their synthetic
    contacts in HubSpot: name, company, and every leadflow_* property cleared, so each run
-   starts from the same clean state. Only `.example` addresses are ever sent.
+   starts from the same clean state. Only synthetic `.example` addresses are ever sent
+   (as `…@company.example.com`, because HubSpot rejects the `.example` domain).
 3. Rebuilds leadflow_eu_test and processes LF-005 with the HubSpot transport: every
    update goes to HubSpot through the same writer and log as Phase A.
 4. Catches up anything still waiting (a rate limit or no answer near the end).
@@ -36,8 +37,8 @@ import psycopg  # noqa: E402
 
 from leadflow import ContactStore, batch, load_rules, reconcile  # noqa: E402
 from leadflow.crm import CrmWriter  # noqa: E402
-from leadflow.hubspot import (API_VERSION, HubSpotError, HubSpotTransport, key_from_env,  # noqa: E402
-                              load_env)
+from leadflow.hubspot import (API_VERSION, HubSpotError, HubSpotTransport, hubspot_email,  # noqa: E402
+                              key_from_env, leadflow_email, load_env)
 from reconcile import rebuild  # noqa: E402  (tools/reconcile.py)
 
 LEADFLOW_PROPERTIES = ["leadflow_owner", "leadflow_priority", "leadflow_sla_deadline", "leadflow_sla_status",
@@ -71,8 +72,8 @@ def reset_contacts(hubspot, rows, owner_mapped):
     """Create or reset each contact (batch upsert by email): details set, leadflow_* cleared."""
     cleared = {name: "" for name in LEADFLOW_PROPERTIES + (["hubspot_owner_id"] if owner_mapped else [])}
     for i in range(0, len(rows), BATCH_SIZE):
-        inputs = [{"idProperty": "email", "id": email,
-                   "properties": {"email": email, "firstname": first or "", "lastname": last or "",
+        inputs = [{"idProperty": "email", "id": hubspot_email(email),
+                   "properties": {"email": hubspot_email(email), "firstname": first or "", "lastname": last or "",
                                   "company": company or "", **cleared}}
                   for email, first, last, company in rows[i:i + BATCH_SIZE]]
         status, body = hubspot.call("POST", f"/crm/objects/{API_VERSION}/contacts/batch/upsert",
@@ -87,13 +88,13 @@ def read_back(hubspot, emails, names):
     shown = {}
     for i in range(0, len(emails), BATCH_SIZE):
         status, body = hubspot.call("POST", f"/crm/objects/{API_VERSION}/contacts/batch/read", body={
-            "idProperty": "email", "inputs": [{"id": e} for e in emails[i:i + BATCH_SIZE]],
+            "idProperty": "email", "inputs": [{"id": hubspot_email(e)} for e in emails[i:i + BATCH_SIZE]],
             "properties": ["email"] + names, "propertiesWithHistory": []})
         if status not in (200, 207):
             raise HubSpotError(f"read-back failed (HTTP {status}): {body.get('message', '')}")
         for result in body.get("results", []):
             props = result.get("properties") or {}
-            shown[(props.get("email") or "").lower()] = HubSpotTransport.leadflow_values(props, names)
+            shown[leadflow_email(props.get("email"))] = HubSpotTransport.leadflow_values(props, names)
     return shown
 
 
