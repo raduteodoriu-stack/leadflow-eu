@@ -1,7 +1,5 @@
 # LeadFlow EU
 
-[![CI](https://github.com/raduteodoriu-stack/leadflow-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/raduteodoriu-stack/leadflow-eu/actions/workflows/ci.yml)
-
 **Inbound lead routing with a response promise you can measure.** LeadFlow validates every
 inbound enquiry, decides how urgent it is, gives it to the right salesperson, tracks whether
 they answered in time, keeps the CRM up to date, and reports it all on a tested Power BI
@@ -84,8 +82,8 @@ Every claim below has its evidence in the repository.
 | Check | What it proves | Result | Evidence |
 |---|---|---|---|
 | Hand-reviewed scenarios | Each business rule behaves as agreed, including edge cases (weekends, the clock change, absences, late logging) | 69 scenarios, all pass | [test_scenarios.md](docs/test_scenarios.md) |
-| Engine and database tests | Decisions, restarts, SLA tracking and CRM write-back are correct and repeatable | 292 tests pass; 17 of 17 SQL constraint files | [pytest run](docs/evidence/pytest_run_2026-12-09_175107.log), [SQL run](docs/evidence/test_run_2026-12-09_175056.log) |
-| Reconciliation | Nothing lost or doubled between the source and the database; every lead, SLA, case and CRM update consistent | 28 of 28 checks balanced | [latest report](docs/evidence/reconciliation_2026-12-09_175138.md) |
+| Engine and database tests | Decisions, restarts, SLA tracking and CRM write-back are correct and repeatable | 291 tests pass | `tests/`, [test runs](docs/evidence/) |
+| Reconciliation | Nothing lost or doubled between the source and the database; every lead, SLA, case and CRM update consistent | 28 of 28 checks balanced | [latest report](docs/evidence/reconciliation_2026-10-29_191208.md) |
 | Live HubSpot write-back | The CRM really shows what LeadFlow decided, read back from HubSpot | 163 of 163 updates accepted; 76 of 76 contacts match; 28 of 28 checks | [HubSpot run](docs/evidence/hubspot_sync_2026-12-09_154558.md) |
 | KPI answer-key test | Every KPI equals a value worked out independently from the answer key | 74 values match; `dbt build` 145 of 145 | [reporting_model.md](docs/reporting_model.md) |
 | Dashboard QA | Every dashboard measure equals the tested KPI layer | 32 of 32 match | [QA page](docs/evidence/lf012/06_qa.png) |
@@ -93,9 +91,6 @@ Every claim below has its evidence in the repository.
 
 Deliberately broken versions (a wrong rule, a missed retry, a changed KPI definition) were
 used to confirm that the tests fail when they should.
-
-Every pull request runs all of these gates in GitHub Actions ([CI](.github/workflows/ci.yml)):
-PostgreSQL 18 on a UTC server, so nothing depends on the development machine's time zone.
 
 ## Results on the test data
 
@@ -170,7 +165,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 createdb leadflow_eu_test
 export LEADFLOW_TEST_DSN="dbname=leadflow_eu_test user=postgres"
-python -m pytest                                              # 292 tests
+python -m pytest                                              # 268 tests
 python tools/reconcile.py --dsn "$LEADFLOW_TEST_DSN" --run    # process the dataset, 28 checks
 cd reporting && dbt build                                     # reporting layer, 145 checks
 ```
